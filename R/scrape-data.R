@@ -67,11 +67,17 @@ get_netflix_weekly_data <- function(week_date) {
             across(any_of("weeks_in_top_10"), as.integer)
           )
 
-        # 5. Fix Runtime (Convert "1:32" to 1.53 decimal hours)
+        # 5. Fix Runtime (Convert "1:32" to 1.53 decimal hours; vapply guarantees numeric vector even when all NA)
         if ("runtime" %in% names(df)) {
-          df$runtime <- sapply(strsplit(as.character(df$runtime), ":"), function(t) {
-            if(length(t) == 2) as.numeric(t[1]) + as.numeric(t[2])/60 else NA
-          })
+          df$runtime <- vapply(strsplit(as.character(df$runtime), ":"), function(t) {
+            if (length(t) == 2L) {
+              h <- suppressWarnings(as.numeric(t[1L]))
+              m <- suppressWarnings(as.numeric(t[2L]))
+              if (is.finite(h) && is.finite(m)) h + m / 60 else NA_real_
+            } else {
+              NA_real_
+            }
+          }, numeric(1L))
         }
 
         # 6. Match the Excel title columns: there, TV season_title is the full
